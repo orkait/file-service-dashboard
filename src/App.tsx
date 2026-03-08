@@ -3,31 +3,11 @@ import { ThemeProvider } from './components/theme-provider';
 import { Toaster } from 'sonner';
 import LoginPage from './pages/LoginPage';
 import ProjectPage from './pages/ProjectPage';
-import { useEffect } from 'react';
-import axios from 'axios';
+
+// Import api module to initialize interceptors on app load
+import './lib/api';
 
 function App() {
-    useEffect(() => {
-        // Setup axios defaults
-        const token = localStorage.getItem('token');
-        if (token) {
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        }
-
-        // Setup axios interceptors
-        axios.interceptors.response.use(
-            (response) => response,
-            async (error) => {
-                if (error.response?.status === 401) {
-                    // Token expired, redirect to login
-                    localStorage.removeItem('token');
-                    window.location.href = '/login';
-                }
-                return Promise.reject(error);
-            }
-        );
-    }, []);
-
     return (
         <ThemeProvider defaultTheme="dark" storageKey="orkait-theme">
             <BrowserRouter>

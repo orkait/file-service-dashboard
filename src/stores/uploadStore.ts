@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import axios from 'axios';
+import { uploadAsset } from '@/lib/api';
 import type { UploadQueueItem } from '@/types';
 
 interface UploadStore {
@@ -44,24 +44,13 @@ const useUploadStore = create<UploadStore>((set, get) => ({
         }));
 
         try {
-            const formData = new FormData();
-            formData.append('file', item.file);
+            const folderPath = `${item.isPublic ? 'public' : 'private'}${item.folder}`;
 
-            const path = `${item.isPublic ? 'public' : 'private'}${item.folder}/${item.file.name}`;
-
-            await axios.post(
-                `http://localhost:8080/api/projects/${projectId}/files`,
-                formData,
-                {
-                    params: { path },
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                    onUploadProgress: (progressEvent) => {
-                        const progress = progressEvent.total
-                            ? Math.round((progressEvent.loaded * 100) / progressEvent.total)
-                            : 0;
-                        get().updateProgress(id, progress);
-                    },
-                }
+            await uploadAsset(
+                projectId,
+                item.file,
+                folderPath,
+                (progress) => get().updateProgress(id, progress),
             );
 
             set((state) => ({
@@ -70,7 +59,7 @@ const useUploadStore = create<UploadStore>((set, get) => ({
                 ),
             }));
         } catch (error: unknown) {
-            const errorMessage = error instanceof Error ? error.response?.data?.message : 'Upload failed';
+            const errorMessage = error instanceof Error ? error.message : 'Upload failed';
             set((state) => ({
                 queue: state.queue.map(i =>
                     i.id === id

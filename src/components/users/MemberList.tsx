@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,27 +25,35 @@ import PermissionGate from '@/components/shared/PermissionGate';
 
 interface MemberListProps {
   members: ProjectMember[];
-  onRoleChange: (userId: string, role: Role) => void;
-  onRemove: (userId: string) => void;
+  onRoleChange: (memberId: string, role: Role) => void;
+  onRemove: (memberId: string) => void;
 }
 
 export default function MemberList({ members, onRoleChange, onRemove }: MemberListProps) {
   const { user: currentUser } = useAuthStore();
 
   const getRoleBadge = (role: Role) => {
-    const colors = {
-      admin: 'bg-purple-500',
+    const colors: Record<string, string> = {
+      owner: 'bg-amber-500',
       editor: 'bg-blue-500',
       viewer: 'bg-gray-500',
     };
     return (
-      <Badge variant="default" className={colors[role]}>
+      <Badge variant="default" className={colors[role] || 'bg-gray-500'}>
         {role}
       </Badge>
     );
   };
 
-  const isSelf = (userId: string) => currentUser?.id === userId;
+  const isSelf = (clientId: string) => currentUser?.id === clientId;
+
+  const displayName = (member: ProjectMember) =>
+    member.clientEmail || member.clientId.substring(0, 8);
+
+  const initials = (member: ProjectMember) => {
+    if (member.clientName) return member.clientName.substring(0, 2).toUpperCase();
+    return member.clientId.substring(0, 2).toUpperCase();
+  };
 
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -61,30 +69,31 @@ export default function MemberList({ members, onRoleChange, onRemove }: MemberLi
         </TableHeader>
         <TableBody>
           {members.map((member) => {
-            const isCurrentUser = isSelf(member.user.id);
-            
+            const isCurrentUser = isSelf(member.clientId);
+
             return (
-              <TableRow key={member.user.id}>
+              <TableRow key={member.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar>
-                      <AvatarImage src={member.user.avatar} alt={member.user.name} />
                       <AvatarFallback>
-                        {member.user.name.substring(0, 2).toUpperCase()}
+                        {initials(member)}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="font-medium">{member.user.name}</p>
+                      <p className="font-medium">
+                        {member.clientName || member.clientId.substring(0, 8)}
+                      </p>
                       {isCurrentUser && (
                         <Badge variant="outline" className="text-xs">You</Badge>
                       )}
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{member.user.email}</TableCell>
+                <TableCell>{displayName(member)}</TableCell>
                 <TableCell>
                   <PermissionGate requires="USER_MANAGE">
-                    {isCurrentUser ? (
+                    {isCurrentUser || member.role === 'owner' ? (
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -93,7 +102,7 @@ export default function MemberList({ members, onRoleChange, onRemove }: MemberLi
                             </div>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>You cannot change your own role</p>
+                            <p>{isCurrentUser ? 'You cannot change your own role' : 'Owner role cannot be changed'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -101,14 +110,13 @@ export default function MemberList({ members, onRoleChange, onRemove }: MemberLi
                       <Select
                         value={member.role}
                         onValueChange={(value) =>
-                          onRoleChange(member.user.id, value as Role)
+                          onRoleChange(member.id, value as Role)
                         }
                       >
                         <SelectTrigger className="w-32">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="admin">Admin</SelectItem>
                           <SelectItem value="editor">Editor</SelectItem>
                           <SelectItem value="viewer">Viewer</SelectItem>
                         </SelectContent>
@@ -117,11 +125,11 @@ export default function MemberList({ members, onRoleChange, onRemove }: MemberLi
                   </PermissionGate>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {format(new Date(member.joinedAt), 'MMM d, yyyy')}
+                  {format(new Date(member.createdAt), 'MMM d, yyyy')}
                 </TableCell>
                 <TableCell className="text-right">
                   <PermissionGate requires="USER_REMOVE">
-                    {isCurrentUser ? (
+                    {isCurrentUser || member.role === 'owner' ? (
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -130,7 +138,7 @@ export default function MemberList({ members, onRoleChange, onRemove }: MemberLi
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>You cannot remove yourself</p>
+                            <p>{isCurrentUser ? 'You cannot remove yourself' : 'Cannot remove the owner'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -138,7 +146,7 @@ export default function MemberList({ members, onRoleChange, onRemove }: MemberLi
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => onRemove(member.user.id)}
+                        onClick={() => onRemove(member.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

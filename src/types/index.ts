@@ -1,10 +1,11 @@
 // Core Types
-export type Role = 'admin' | 'editor' | 'viewer';
+export type Role = 'owner' | 'editor' | 'viewer';
 
 export interface User {
     id: string;
     email: string;
     name: string;
+    status: string;
     avatar?: string;
 }
 
@@ -17,39 +18,46 @@ export interface Tag {
 export interface Client {
     id: string;
     name: string;
-    storageQuota: number;
-    storageUsed: number;
+    email: string;
+    status: string;
 }
 
 export interface Project {
     id: string;
     name: string;
     clientId: string;
-    storageQuota: number;
-    storageUsed: number;
-    fileCount: number;
+    description?: string;
     createdAt: string;
+    updatedAt: string;
 }
 
 export interface ProjectMember {
-    user: User;
+    id: string;
+    projectId: string;
+    clientId: string;
     role: Role;
-    joinedAt: string;
+    invitedBy?: string;
+    createdAt: string;
+    // Enriched client info (populated on frontend after fetch)
+    clientName?: string;
+    clientEmail?: string;
 }
 
-// File Management Types
+// File Management Types — maps to backend Asset model
 export interface FileItem {
     id: string;
     name: string;
+    originalName: string;
     size: number;
     mimeType: string;
     folderPath: string;
-    metadata: Record<string, unknown>;
-    uploadedBy: string;
+    s3Key: string;
+    presignedUrl?: string;
+    version: number;
+    isLatest: boolean;
+    parentAssetId?: string;
     createdAt: string;
     updatedAt: string;
-    staticUrl?: string;
-    presignedUrl?: string;
     tags?: string[];
 }
 
@@ -82,14 +90,15 @@ export interface UploadQueueItem {
     error?: string;
 }
 
-// API Key Types
+// API Key Types — maps to backend APIKey model
 export interface APIKey {
     id: string;
     name: string;
     keyPrefix: string;
     fullKey?: string; // Only shown once on creation
-    permissions: ('read' | 'write' | 'delete')[];
-    enabled: boolean;
+    projectId?: string;
+    permissions: string[];
+    isActive: boolean;
     expiresAt?: string;
     lastUsedAt?: string;
     createdAt: string;

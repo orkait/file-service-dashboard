@@ -17,7 +17,7 @@ import type { APIKey } from '@/types';
 interface CreateKeyDialogProps {
   open: boolean;
   onClose: () => void;
-  onCreate: (key: Omit<APIKey, 'id' | 'keyPrefix' | 'fullKey' | 'createdAt'>) => void;
+  onCreate: (key: { name: string; permissions: string[] }) => void;
 }
 
 export default function CreateKeyDialog({
@@ -35,8 +35,6 @@ export default function CreateKeyDialog({
     onCreate({
       name,
       permissions,
-      enabled: true,
-      expiresAt: expiresAt || undefined,
     });
 
     // Reset form

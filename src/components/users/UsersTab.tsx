@@ -1,72 +1,81 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import MemberList from './MemberList';
 import InviteDialog from './InviteDialog';
 import PermissionGate from '@/components/shared/PermissionGate';
+import useProjectStore from '@/stores/projectStore';
 import type { ProjectMember } from '@/types';
+import { getMembers, inviteMember, removeMember, type BackendMember } from '@/lib/api';
+
+function mapBackendMember(m: BackendMember): ProjectMember {
+  return {
+    id: m.id,
+    projectId: m.project_id,
+    clientId: m.client_id,
+    role: m.role as 'owner' | 'editor' | 'viewer',
+    invitedBy: m.invited_by,
+    createdAt: m.created_at,
+  };
+}
 
 export default function UsersTab() {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [members, setMembers] = useState<ProjectMember[]>([
-    {
-      user: {
-        id: 'user_001',
-        email: 'admin@anandpal.com',
-        name: 'Admin User',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin',
-      },
-      role: 'admin',
-      joinedAt: '2024-01-01T00:00:00Z',
-    },
-    {
-      user: {
-        id: 'user_002',
-        email: 'editor@anandpal.com',
-        name: 'Editor User',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Editor',
-      },
-      role: 'editor',
-      joinedAt: '2024-01-15T00:00:00Z',
-    },
-    {
-      user: {
-        id: 'user_003',
-        email: 'viewer@anandpal.com',
-        name: 'Viewer User',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Viewer',
-      },
-      role: 'viewer',
-      joinedAt: '2024-02-01T00:00:00Z',
-    },
-  ]);
+  const [members, setMembers] = useState<ProjectMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { project } = useProjectStore();
 
-  const handleInvite = (email: string, role: 'admin' | 'editor' | 'viewer') => {
-    // Mock invite - in real app, this would send an API request
-    const newMember: ProjectMember = {
-      user: {
-        id: `user_${Date.now()}`,
-        email,
-        name: email.split('@')[0],
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
-      },
-      role,
-      joinedAt: new Date().toISOString(),
-    };
-    setMembers([...members, newMember]);
-    setInviteDialogOpen(false);
+  useEffect(() => {
+    if (project) {
+      loadMembers();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.id]);
+
+  const loadMembers = async () => {
+    if (!project) return;
+    try {
+      const backendMembers = await getMembers(project.id);
+      setMembers(backendMembers.map(mapBackendMember));
+    } catch (error) {
+      console.error('Failed to load members:', error);
+      toast.error('Failed to load team members');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleRoleChange = (userId: string, newRole: 'admin' | 'editor' | 'viewer') => {
-    setMembers(
-      members.map((member) =>
-        member.user.id === userId ? { ...member, role: newRole } : member
-      )
-    );
+  const handleInvite = async (email: string, role: 'owner' | 'editor' | 'viewer') => {
+    if (!project) return;
+    try {
+      const newMember = await inviteMember(project.id, email, role);
+      setMembers([...members, mapBackendMember(newMember)]);
+      setInviteDialogOpen(false);
+      toast.success(`Invited ${email}`);
+    } catch (error: unknown) {
+      console.error('Failed to invite member:', error);
+      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(msg || 'Failed to invite member');
+    }
   };
 
-  const handleRemove = (userId: string) => {
-    setMembers(members.filter((member) => member.user.id !== userId));
+  const handleRoleChange = (_memberId: string, _newRole: 'owner' | 'editor' | 'viewer') => {
+    // Backend doesn't have a role update endpoint yet
+    toast.info('Role change is not supported yet');
+  };
+
+  const handleRemove = async (memberId: string) => {
+    if (!project) return;
+    try {
+      await removeMember(project.id, memberId);
+      setMembers(members.filter((m) => m.id !== memberId));
+      toast.success('Member removed');
+    } catch (error: unknown) {
+      console.error('Failed to remove member:', error);
+      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(msg || 'Failed to remove member');
+    }
   };
 
   return (
@@ -86,11 +95,17 @@ export default function UsersTab() {
         </PermissionGate>
       </div>
 
-      <MemberList
-        members={members}
-        onRoleChange={handleRoleChange}
-        onRemove={handleRemove}
-      />
+      {loading ? (
+        <div className="flex items-center justify-center h-32">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      ) : (
+        <MemberList
+          members={members}
+          onRoleChange={handleRoleChange}
+          onRemove={handleRemove}
+        />
+      )}
 
       <InviteDialog
         open={inviteDialogOpen}

@@ -9,7 +9,7 @@ import APIKeysTab from '@/components/api-keys/APIKeysTab';
 import UsersTab from '@/components/users/UsersTab';
 import useAuthStore from '@/stores/authStore';
 import useProjectStore from '@/stores/projectStore';
-import axios from 'axios';
+import { getProject } from '@/lib/api';
 import { toast } from 'sonner';
 
 export default function ProjectPage() {
@@ -19,14 +19,12 @@ export default function ProjectPage() {
     const { project, setProject } = useProjectStore();
 
     useEffect(() => {
-        // Check if user is logged in
         const token = localStorage.getItem('token');
         if (!token) {
             navigate('/login');
             return;
         }
 
-        // Load project data
         if (id) {
             loadProject(id);
         }
@@ -35,8 +33,15 @@ export default function ProjectPage() {
 
     const loadProject = async (projectId: string) => {
         try {
-            const response = await axios.get(`http://localhost:8080/api/projects/${projectId}`);
-            setProject(response.data.data.project);
+            const data = await getProject(projectId);
+            setProject({
+                id: data.id,
+                name: data.name,
+                clientId: data.client_id,
+                description: data.description,
+                createdAt: data.created_at,
+                updatedAt: data.updated_at,
+            });
         } catch (error: unknown) {
             console.error('Failed to load project:', error);
             toast.error('Failed to load project');

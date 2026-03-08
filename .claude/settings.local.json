@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(xargs grep:*)",
+      "Bash(bun add:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vitest:*)",
+      "Bash(curl:*)",
+      "Bash(mkdir -p /tmp/test-images)",
+      "Read(//tmp/**)",
+      "Bash(timeout 10 go run:*)",
+      "Bash(timeout 15 go run:*)",
+      "Bash(psql:*)",
+      "Bash(nslookup:*)",
+      "Bash(go build:*)",
+      "Bash(go test:*)",
+      "Bash(MSYS_NO_PATHCONV=1 curl:*)",
+      "Bash(__NEW_LINE_5d55772bb97bfbc3__ echo:*)",
+      "Bash(tasklist:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)"
+    ]
+  }
+}

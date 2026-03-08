@@ -9,8 +9,8 @@ interface ProjectStore {
     setProjects: (projects: Project[]) => void;
     setMembers: (members: ProjectMember[]) => void;
     addMember: (member: ProjectMember) => void;
-    removeMember: (userId: string) => void;
-    updateMemberRole: (userId: string, role: 'admin' | 'editor' | 'viewer') => void;
+    removeMember: (memberId: string) => void;
+    updateMemberRole: (memberId: string, role: 'owner' | 'editor' | 'viewer') => void;
 }
 
 const useProjectStore = create<ProjectStore>((set) => ({
@@ -28,13 +28,13 @@ const useProjectStore = create<ProjectStore>((set) => ({
         members: [...state.members, member],
     })),
 
-    removeMember: (userId) => set((state) => ({
-        members: state.members.filter(m => m.user.id !== userId),
+    removeMember: (memberId) => set((state) => ({
+        members: state.members.filter(m => m.id !== memberId),
     })),
 
-    updateMemberRole: (userId, role) => set((state) => ({
+    updateMemberRole: (memberId, role) => set((state) => ({
         members: state.members.map(m =>
-            m.user.id === userId ? { ...m, role } : m
+            m.id === memberId ? { ...m, role } : m
         ),
     })),
 }));

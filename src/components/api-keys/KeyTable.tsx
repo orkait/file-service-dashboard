@@ -95,7 +95,7 @@ export default function KeyTable({ keys, onToggle, onDelete }: KeyTableProps) {
                 <TableCell>
                   <PermissionGate requires="API_KEY_MANAGE">
                     <Switch
-                      checked={key.enabled}
+                      checked={key.isActive}
                       onCheckedChange={() => onToggle(key.id)}
                       aria-label={`Toggle ${key.name}`}
                     />

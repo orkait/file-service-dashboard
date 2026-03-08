@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import axios from 'axios';
+import { login, getProjects } from '@/lib/api';
 import useAuthStore from '@/stores/authStore';
 import useProjectStore from '@/stores/projectStore';
 
@@ -14,7 +14,7 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const { setUser } = useAuthStore();
-    const { setProject } = useProjectStore();
+    const { setProject, setProjects } = useProjectStore();
 
     const handleLogin = async () => {
         if (loading) return;
@@ -22,28 +22,35 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            console.log('Attempting login with:', email);
+            const data = await login(email, password);
 
-            const response = await axios.post('http://localhost:8080/api/auth/login', {
-                email,
-                password,
+            // Store tokens
+            localStorage.setItem('token', data.access_token);
+            localStorage.setItem('refresh_token', data.refresh_token);
+
+            // Map backend client to frontend User
+            setUser({
+                id: data.client.id,
+                email: data.client.email,
+                name: data.client.name,
+                status: data.client.status,
             });
 
-            console.log('Login response:', response.data);
+            // Fetch projects separately (backend login doesn't return them)
+            const projects = await getProjects();
+            const mappedProjects = projects.map(p => ({
+                id: p.id,
+                name: p.name,
+                clientId: p.client_id,
+                description: p.description,
+                createdAt: p.created_at,
+                updatedAt: p.updated_at,
+            }));
+            setProjects(mappedProjects);
 
-            const { token, user, projects } = response.data.data;
-
-            // Store token
-            localStorage.setItem('token', token);
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-            // Update stores
-            setUser(user);
-
-            // Set first project as active
-            if (projects && projects.length > 0) {
-                setProject(projects[0]);
-                navigate(`/project/${projects[0].id}/library`);
+            if (mappedProjects.length > 0) {
+                setProject(mappedProjects[0]);
+                navigate(`/project/${mappedProjects[0].id}/library`);
             } else {
                 navigate('/dashboard');
             }
@@ -85,7 +92,7 @@ export default function LoginPage() {
                             <Input
                                 id="email"
                                 type="email"
-                                placeholder="admin@anandpal.com"
+                                placeholder="you@example.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 onKeyPress={handleKeyPress}
@@ -117,15 +124,6 @@ export default function LoginPage() {
                         >
                             {loading ? 'Signing in...' : 'Sign in'}
                         </Button>
-                    </div>
-
-                    <div className="mt-6 space-y-2 text-sm text-muted-foreground">
-                        <p className="font-medium">Demo Accounts:</p>
-                        <div className="space-y-1 text-xs">
-                            <p>• admin@anandpal.com / admin123</p>
-                            <p>• editor@anandpal.com / editor123</p>
-                            <p>• viewer@anandpal.com / viewer123</p>
-                        </div>
                     </div>
                 </CardContent>
             </Card>

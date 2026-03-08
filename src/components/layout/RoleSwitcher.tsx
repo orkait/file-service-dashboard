@@ -1,42 +1,42 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Shield, ShieldCheck, Eye } from 'lucide-react';
+import { Shield, ShieldCheck, Eye, Crown } from 'lucide-react';
 import useAuthStore from '@/stores/authStore';
 import type { Role } from '@/types';
 
-const roleIcons = {
-  admin: ShieldCheck,
-  editor: Shield,
+const roleIcons: Record<Role, typeof Shield> = {
+  owner: Crown,
+  editor: ShieldCheck,
   viewer: Eye,
 };
 
-const roleLabels = {
-  admin: 'Admin',
+const roleLabels: Record<Role, string> = {
+  owner: 'Owner',
   editor: 'Editor',
   viewer: 'Viewer',
 };
 
-const roleDescriptions = {
-  admin: 'Full access to all features',
+const roleDescriptions: Record<Role, string> = {
+  owner: 'Full access to all features',
   editor: 'Can edit and upload files',
   viewer: 'Read-only access',
 };
 
 export default function RoleSwitcher() {
   const { currentRole, setRole } = useAuthStore();
-  
+
   const handleRoleChange = (value: string) => {
     setRole(value as Role);
   };
-  
+
   const Icon = roleIcons[currentRole];
-  
+
   return (
     <div className="flex items-center gap-2">
       <span className="text-sm text-muted-foreground hidden sm:inline">
         Role:
       </span>
       <Select value={currentRole} onValueChange={handleRoleChange}>
-        <SelectTrigger 
+        <SelectTrigger
           className="w-[140px]"
           aria-label="Switch user role for demo"
         >

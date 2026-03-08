@@ -10,19 +10,18 @@ interface AuthStore {
 }
 
 const useAuthStore = create<AuthStore>((set) => ({
-    user: {
-        id: 'user_001',
-        email: 'admin@example.com',
-        name: 'Admin User',
-        avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin',
-    },
-    currentRole: 'admin', // Default role for demo
+    user: null,
+    currentRole: 'viewer',
 
     setUser: (user) => set({ user }),
 
     setRole: (role) => set({ currentRole: role }),
 
-    logout: () => set({ user: null, currentRole: 'viewer' }),
+    logout: () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('refresh_token');
+        set({ user: null, currentRole: 'viewer' });
+    },
 }));
 
 export default useAuthStore;

@@ -2,50 +2,50 @@
 import type { Role } from '@/types';
 
 export const ROLE_HIERARCHY: Record<Role, number> = {
-    admin: 3,
+    owner: 4,
     editor: 2,
     viewer: 1,
 };
 
 export function hasPermission(userRole: Role, requiredRole: Role | Role[]): boolean {
-    const userLevel = ROLE_HIERARCHY[userRole];
+    const userLevel = ROLE_HIERARCHY[userRole] ?? 0;
 
     if (Array.isArray(requiredRole)) {
-        return requiredRole.some(role => ROLE_HIERARCHY[role] <= userLevel);
+        return requiredRole.some(role => (ROLE_HIERARCHY[role] ?? 0) <= userLevel);
     }
 
-    return ROLE_HIERARCHY[requiredRole] <= userLevel;
+    return (ROLE_HIERARCHY[requiredRole] ?? 0) <= userLevel;
 }
 
 export const PERMISSIONS = {
     // File operations
-    FILE_UPLOAD: ['admin', 'editor'] as Role[],
-    FILE_EDIT: ['admin', 'editor'] as Role[],
-    FILE_DELETE: ['admin', 'editor'] as Role[],
-    FILE_VIEW: ['admin', 'editor', 'viewer'] as Role[],
-    FILE_DOWNLOAD: ['admin', 'editor', 'viewer'] as Role[],
+    FILE_UPLOAD: ['owner', 'editor'] as Role[],
+    FILE_EDIT: ['owner', 'editor'] as Role[],
+    FILE_DELETE: ['owner', 'editor'] as Role[],
+    FILE_VIEW: ['owner', 'editor', 'viewer'] as Role[],
+    FILE_DOWNLOAD: ['owner', 'editor', 'viewer'] as Role[],
 
     // Folder operations
-    FOLDER_CREATE: ['admin', 'editor'] as Role[],
-    FOLDER_DELETE: ['admin', 'editor'] as Role[],
+    FOLDER_CREATE: ['owner', 'editor'] as Role[],
+    FOLDER_DELETE: ['owner', 'editor'] as Role[],
 
     // User management
-    USER_INVITE: ['admin'] as Role[],
-    USER_REMOVE: ['admin'] as Role[],
-    USER_CHANGE_ROLE: ['admin'] as Role[],
-    USER_MANAGE: ['admin'] as Role[],
+    USER_INVITE: ['owner'] as Role[],
+    USER_REMOVE: ['owner'] as Role[],
+    USER_CHANGE_ROLE: ['owner'] as Role[],
+    USER_MANAGE: ['owner'] as Role[],
 
     // API keys
-    API_KEY_CREATE: ['admin', 'editor'] as Role[],
-    API_KEY_DELETE: ['admin', 'editor'] as Role[],
-    API_KEY_VIEW: ['admin', 'editor', 'viewer'] as Role[],
-    API_KEY_MANAGE: ['admin', 'editor'] as Role[],
+    API_KEY_CREATE: ['owner', 'editor'] as Role[],
+    API_KEY_DELETE: ['owner', 'editor'] as Role[],
+    API_KEY_VIEW: ['owner', 'editor', 'viewer'] as Role[],
+    API_KEY_MANAGE: ['owner', 'editor'] as Role[],
 
     // Analytics
-    ANALYTICS_VIEW: ['admin', 'editor', 'viewer'] as Role[],
+    ANALYTICS_VIEW: ['owner', 'editor', 'viewer'] as Role[],
 
     // Project settings
-    PROJECT_SETTINGS: ['admin'] as Role[],
+    PROJECT_SETTINGS: ['owner'] as Role[],
 };
 
 export function canPerformAction(userRole: Role, action: keyof typeof PERMISSIONS): boolean {

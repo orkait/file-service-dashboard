@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
 import { toast } from 'sonner';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import useLibraryStore from '@/stores/libraryStore';
@@ -13,6 +12,25 @@ import FileDetailSheet from './FileDetailSheet';
 import FilterDialog from './FilterDialog';
 import type { FileItem } from '@/types';
 import { isImageFile, isVideoFile, isDocumentFile } from '@/lib/utils';
+import { getAssets, deleteAsset, type BackendAsset } from '@/lib/api';
+
+function mapAssetToFileItem(asset: BackendAsset): FileItem {
+  return {
+    id: asset.id,
+    name: asset.original_filename || asset.filename,
+    originalName: asset.original_filename,
+    size: asset.file_size,
+    mimeType: asset.mime_type || 'application/octet-stream',
+    folderPath: asset.folder_path,
+    s3Key: asset.s3_key,
+    presignedUrl: asset.presigned_url,
+    version: asset.version,
+    isLatest: asset.is_latest,
+    parentAssetId: asset.parent_asset_id,
+    createdAt: asset.created_at,
+    updatedAt: asset.updated_at,
+  };
+}
 
 export default function LibraryTab() {
   const { id: projectId } = useParams<{ id: string }>();
@@ -25,7 +43,7 @@ export default function LibraryTab() {
     filters,
     setFolderCounts,
   } = useLibraryStore();
-  
+
   const [loading, setLoading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -38,38 +56,14 @@ export default function LibraryTab() {
   }, [projectId, filters]);
 
   const loadFiles = async () => {
+    if (!projectId) return;
     setLoading(true);
     try {
-      const response = await axios.get(
-        `http://localhost:8080/api/projects/${projectId}/files`,
-        {
-          params: {
-            folder: filters.folder || '/',
-          },
-        }
-      );
-      
-      // Transform S3 response to FileItem format
-      const transformedFiles: FileItem[] = response.data.data?.map((file: {
-        name: string;
-        size: number;
-        isFolder: boolean;
-        lastModified: string;
-      }) => ({
-        id: file.name,
-        name: file.name.split('/').pop() || file.name,
-        size: file.size,
-        mimeType: file.isFolder ? 'folder' : 'application/octet-stream',
-        folderPath: file.name.substring(0, file.name.lastIndexOf('/')),
-        metadata: {},
-        uploadedBy: 'unknown',
-        createdAt: file.lastModified || new Date().toISOString(),
-        updatedAt: file.lastModified || new Date().toISOString(),
-      })) || [];
-      
+      const assets = await getAssets(projectId, filters.folder);
+      const transformedFiles = assets.map(mapAssetToFileItem);
+
       setFiles(transformedFiles);
 
-      // Calculate folder counts
       const counts = {
         all: transformedFiles.length,
         documents: transformedFiles.filter(f => isDocumentFile(f.name)).length,
@@ -101,12 +95,7 @@ export default function LibraryTab() {
   const handleFileDelete = async (fileIds: string[]) => {
     try {
       for (const fileId of fileIds) {
-        await axios.delete(
-          `http://localhost:8080/api/projects/${projectId}/files`,
-          {
-            params: { path: fileId },
-          }
-        );
+        await deleteAsset(fileId);
       }
       toast.success(`Deleted ${fileIds.length} file(s)`);
       loadFiles();

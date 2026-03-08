@@ -72,14 +72,6 @@ export default function InviteDialog({ open, onClose, onInvite }: InviteDialogPr
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="admin">
-                  <div>
-                    <p className="font-medium">Admin</p>
-                    <p className="text-xs text-muted-foreground">
-                      Full access including user management
-                    </p>
-                  </div>
-                </SelectItem>
                 <SelectItem value="editor">
                   <div>
                     <p className="font-medium">Editor</p>

@@ -55,7 +55,7 @@ export default function StorageMeter({ used, quota, className = '' }: StorageMet
       
       {(isNearLimit || isAtLimit) && (
         <div className="flex gap-2 pt-2">
-          <PermissionGate requires="admin">
+          <PermissionGate requires="owner">
             <Button 
               size="sm" 
               variant="outline"
@@ -66,7 +66,7 @@ export default function StorageMeter({ used, quota, className = '' }: StorageMet
               Upgrade
             </Button>
           </PermissionGate>
-          <PermissionGate requires={['admin', 'editor']}>
+          <PermissionGate requires={['owner', 'editor']}>
             <Button 
               size="sm" 
               variant="outline"
